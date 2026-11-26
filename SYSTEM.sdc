@@ -146,30 +146,14 @@ if {[get_collection_size $scaler_reset]} { set_false_path -to $scaler_reset }
 # STA must analyze the real base/X2/+90 degree phase relationships.
 
 if {$at_cdc_enabled && $at_require_new} {
-    # The transmitter uses native video in direct mode and HDMI PLL otherwise.
-    # These are two modes of the SAME clock mux, not asynchronous clock groups
-    # for the rest of the design. Its final I/O data mux uses the same selector.
-    set tx_pin [get_pins -nowarn -compatibility_mode {hdmi_clk_sw|outclk}]
-    set tx_hdmi_pin [get_pins -nowarn -compatibility_mode {hdmi_clk_sw|inclk[2]}]
-    set tx_video_pin [get_pins -nowarn -compatibility_mode {hdmi_clk_sw|inclk[3]}]
-    foreach p [list $tx_pin $tx_hdmi_pin $tx_video_pin] {
-        if {[get_collection_size $p] != 1} { error "AT HDMI clock mux pin missing/ambiguous" }
-    }
-    create_generated_clock -name AT_HDMI_TX_SCALED -source $tx_hdmi_pin \
-        -master_clock $AT_HDMI -divide_by 1 $tx_pin
-    create_generated_clock -name AT_HDMI_TX_DIRECT -source $tx_video_pin \
-        -master_clock $AT_VIDEO_OUT -divide_by 1 -add $tx_pin
-    set AT_TX_SCALED [at_clock AT_HDMI_TX_SCALED]
-    set AT_TX_DIRECT [at_clock AT_HDMI_TX_DIRECT]
-    set AT_TX [get_clocks {AT_HDMI_TX_SCALED AT_HDMI_TX_DIRECT}]
-    set_clock_groups -logically_exclusive -group $AT_TX_SCALED -group $AT_TX_DIRECT
+    # This board has no hdmi_clk_sw (sys/sys_top.v: its fPLL site X0_Y1 is
+    # dead and the CLKSEL forced its source PLLs there). The transmitter always
+    # runs on pll_hdmi (scaler path), so there is a single TX clock and the
+    # native direct data is never captured by it.
+    set AT_TX $AT_HDMI
     set tx_regs [at_regs hdmi_tx_output {*u_at_hdmi_output|tx_pixel[*]}]
-    # Only the unselected data branch is impossible in each clock mode.
-    # The matching VIDEO->DIRECT and HDMI->SCALED transfers remain fully timed.
     set tx_direct_data [at_regs hdmi_tx_direct {*u_at_hdmi_output|direct_q2[*]}]
-    set tx_scaled_data [at_regs hdmi_tx_scaled {*u_at_hdmi_output|scaled_q[*]}]
-    set_false_path -from $tx_direct_data -to $AT_TX_SCALED
-    set_false_path -from $tx_scaled_data -to $AT_TX_DIRECT
+    set_false_path -from $tx_direct_data -to $AT_TX
     # select_direct changes with reset asserted, >=160 ns before switching and
     # >=640 ns before release (then two TX reset-release stages). It cannot
     # change while a live output pixel is being sampled. Do not cut other SYS

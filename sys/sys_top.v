@@ -1572,21 +1572,16 @@ wire hdmi_tx_clk;
 `endif
 `ifdef AT_NATIVE_HDMI_OUTPUT
 	wire at_direct_select;
-	// Native video and scaler each keep their own clock. Select the matching
-	// clock and data only while at_hdmi_output holds the transmitter in reset.
-	cyclonev_clkselect hdmi_clk_sw (
-		.clkselect({1'b1, at_direct_select}),
-		.inclk({clk_vid, hdmi_clk_out, 2'b00}), .outclk(hdmi_tx_clk)
-	);
+	// This board's fPLL site X0_Y1 is dead. The hdmi_clk_sw CLKSEL makes the
+	// fitter place its source PLLs in X0_Y1, so it is removed: the HDMI TX
+	// clock comes straight from pll_hdmi (X89_Y1, reconfigured by Main_MiSTer
+	// for every HDMI mode). No native direct video over HDMI.
+	assign hdmi_tx_clk = hdmi_clk_out;
 `elsif MISTER_DEBUG_NOHDMI
 	assign hdmi_tx_clk = clk_vid;
 `else
-	cyclonev_clkselect hdmi_clk_sw
-	( 
-		.clkselect({1'b1, ~vga_fb & direct_video}),
-		.inclk({clk_vid, hdmi_clk_out, 2'b00}),
-		.outclk(hdmi_tx_clk)
-	);
+	// No hdmi_clk_sw on this board (see above): no direct_video over HDMI.
+	assign hdmi_tx_clk = hdmi_clk_out;
 `endif
 
 altddio_out

@@ -400,3 +400,13 @@ set_location_assignment FF_X9_Y54_N55 -to "emu_at:emu|hps_io:hps_io_at|video_cal
 set_location_assignment FF_X9_Y54_N58 -to "emu_at:emu|hps_io:hps_io_at|video_calc:video_calc|at_cdc_snapshot:g_at_cdc.video_stats|dst_data[161]"
 set_location_assignment FF_X10_Y54_N55 -to "emu_at:emu|hps_io:hps_io_at|video_calc:video_calc|at_cdc_snapshot:g_at_cdc.video_stats|payload_q[162]"
 set_location_assignment FF_X10_Y54_N58 -to "emu_at:emu|hps_io:hps_io_at|video_calc:video_calc|at_cdc_snapshot:g_at_cdc.video_stats|dst_data[162]"
+
+# Board with a dead fractional PLL at X0_Y1 (no HDMI from it): every PLL is
+# pinned away from X0_Y1. pll_hdmi sits alone on the right side, on X89_Y1,
+# with its output counter pinned to X89_Y5_N1, and is still reconfigured for
+# every HDMI mode: sys/pll_cfg/pll_cfg_hdmi.v writes the C divider to all 18
+# counters of the PLL block, so no other PLL may use the X89_Y1 block.
+set_location_assignment FRACTIONALPLL_X89_Y1_N0 -to "pll_hdmi:pll_hdmi|pll_hdmi_0002:pll_hdmi_inst|altera_pll:altera_pll_i|altera_cyclonev_pll:cyclonev_pll|altera_cyclonev_pll_base:fpll_0|fpll"
+set_location_assignment PLLOUTPUTCOUNTER_X89_Y5_N1 -to "pll_hdmi:pll_hdmi|pll_hdmi_0002:pll_hdmi_inst|altera_pll:altera_pll_i|altera_cyclonev_pll:cyclonev_pll|counter[0].output_counter"
+set_location_assignment FRACTIONALPLL_X0_Y56_N0 -to "emu_at:emu|pll_system:u_at_video_pll|pll_system_0002:pll_system_inst|altera_pll:altera_pll_i|general[0].gpll~FRACTIONAL_PLL"
+set_location_assignment FRACTIONALPLL_X0_Y15_N0 -to "pll_audio:pll_audio|pll_audio_0002:pll_audio_inst|altera_pll:altera_pll_i|general[0].gpll~FRACTIONAL_PLL"
